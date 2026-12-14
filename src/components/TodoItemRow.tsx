@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { TranslationDict } from '../i18n/translations';
 import type { TodoItem, TodoPriority } from '../types/todo';
 
 interface TodoItemRowProps {
   todo: TodoItem;
   isFocused: boolean;
+  isDropTarget: boolean;
   onToggle: (id: number) => void;
   onEdit: (
     id: number,
@@ -21,6 +22,7 @@ interface TodoItemRowProps {
   onToggleSubtask: (todoId: number, subtaskId: number) => void;
   onDeleteSubtask: (todoId: number, subtaskId: number) => void;
   onDragStart: (id: number) => void;
+  onDragTargetChange: (targetId: number | null) => void;
   onDropOn: (targetId: number) => void;
   t: TranslationDict;
 }
@@ -30,6 +32,7 @@ const PRESET_TAGS = ['#Học', '#Việc', '#CáNhân'];
 export function TodoItemRow({
   todo,
   isFocused,
+  isDropTarget,
   onToggle,
   onEdit,
   onDelete,
@@ -38,6 +41,7 @@ export function TodoItemRow({
   onToggleSubtask,
   onDeleteSubtask,
   onDragStart,
+  onDragTargetChange,
   onDropOn,
   t,
 }: TodoItemRowProps) {
@@ -50,6 +54,34 @@ export function TodoItemRow({
   const [draftTags, setDraftTags] = useState<string[]>(todo.tags);
   const [isDragOver, setIsDragOver] = useState(false);
   const [isTouchDragging, setIsTouchDragging] = useState(false);
+  const [touchOffsetY, setTouchOffsetY] = useState(0);
+  const touchStartYRef = useRef(0);
+  const longPressTimerRef = useRef<number | null>(null);
+  const justDraggedRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current !== null) {
+        window.clearTimeout(longPressTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isTouchDragging) return;
+
+    function preventScroll(event: TouchEvent) {
+      event.preventDefault();
+    }
+
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('touchmove', preventScroll, { passive: false });
+
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('touchmove', preventScroll);
+    };
+  }, [isTouchDragging]);
 
   const priorityStyles: Record<
     TodoPriority,
@@ -181,18 +213,82 @@ export function TodoItemRow({
     );
   }
 
-  function handleTouchEnd(event: React.TouchEvent<HTMLSpanElement>) {
+  function clearLongPress() {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }
+
+  function startTouchDrag(clientY: number) {
+    touchStartYRef.current = clientY;
+    setTouchOffsetY(0);
+    setIsTouchDragging(true);
+    justDraggedRef.current = true;
+    onDragStart(todo.id);
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(15);
+    }
+  }
+
+  function handleRowTouchStart(event: React.TouchEvent<HTMLLIElement>) {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button, input, select')) return;
+
+    const touch = event.touches[0];
+    if (!touch) return;
+    touchStartYRef.current = touch.clientY;
+    justDraggedRef.current = false;
+
+    clearLongPress();
+    longPressTimerRef.current = window.setTimeout(() => {
+      startTouchDrag(touch.clientY);
+      longPressTimerRef.current = null;
+    }, 120);
+  }
+
+  function findTargetTodoId(clientX: number, clientY: number): number | null {
+    const elements = document.elementsFromPoint(clientX, clientY);
+    for (const el of elements) {
+      const targetRow = el.closest<HTMLElement>('[data-todo-id]');
+      const targetIdAttr = targetRow?.dataset.todoId;
+      if (!targetIdAttr) continue;
+      const targetId = Number(targetIdAttr);
+      if (!Number.isNaN(targetId) && targetId !== todo.id) {
+        return targetId;
+      }
+    }
+    return null;
+  }
+
+  function handleRowTouchMove(event: React.TouchEvent<HTMLLIElement>) {
+    const touch = event.touches[0];
+    if (!touch) return;
+
+    if (!isTouchDragging) {
+      if (Math.abs(touch.clientY - touchStartYRef.current) > 8) {
+        clearLongPress();
+      }
+      return;
+    }
+
+    setTouchOffsetY(touch.clientY - touchStartYRef.current);
+    onDragTargetChange(findTargetTodoId(touch.clientX, touch.clientY));
+  }
+
+  function handleRowTouchEnd(event: React.TouchEvent<HTMLLIElement>) {
+    clearLongPress();
+    if (!isTouchDragging) return;
+
     setIsTouchDragging(false);
+    setTouchOffsetY(0);
+    onDragTargetChange(null);
+
     const touch = event.changedTouches[0];
     if (!touch) return;
 
-    const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
-    const targetRow = targetEl?.closest<HTMLElement>('[data-todo-id]');
-    const targetIdAttr = targetRow?.dataset.todoId;
-    if (!targetIdAttr) return;
-
-    const targetId = Number(targetIdAttr);
-    if (!Number.isNaN(targetId) && targetId !== todo.id) {
+    const targetId = findTargetTodoId(touch.clientX, touch.clientY);
+    if (targetId !== null) {
       onDropOn(targetId);
     }
   }
@@ -205,36 +301,72 @@ export function TodoItemRow({
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragOver(true);
+        onDragTargetChange(todo.id);
       }}
-      onDragLeave={() => setIsDragOver(false)}
+      onDragLeave={() => {
+        setIsDragOver(false);
+        onDragTargetChange(null);
+      }}
+      onDragEnd={() => {
+        setIsDragOver(false);
+        onDragTargetChange(null);
+      }}
       onDrop={(e) => {
         e.preventDefault();
         setIsDragOver(false);
         onDropOn(todo.id);
       }}
-      className={`rounded-2xl border px-4 py-3 transition ${
-        isDragOver || isTouchDragging
-          ? 'border-indigo-500 bg-indigo-50/70 dark:border-indigo-400 dark:bg-indigo-950/40'
-          : isFocused
-            ? 'border-indigo-300 bg-indigo-50/40 dark:border-indigo-500/50 dark:bg-indigo-950/30'
-            : 'border-slate-100 bg-slate-50/70 hover:border-indigo-200/80 hover:bg-indigo-50/30 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:border-indigo-500/40 dark:hover:bg-slate-800'
+      onTouchStart={handleRowTouchStart}
+      onTouchMove={handleRowTouchMove}
+      onTouchEnd={handleRowTouchEnd}
+      onTouchCancel={() => {
+        clearLongPress();
+        setIsTouchDragging(false);
+        setTouchOffsetY(0);
+        onDragTargetChange(null);
+      }}
+      style={
+        isTouchDragging
+          ? {
+              transform: `translate3d(0, ${touchOffsetY}px, 0) scale(1.02)`,
+              zIndex: 30,
+              position: 'relative',
+            }
+          : undefined
+      }
+      className={`rounded-2xl border px-4 py-3 ${
+        isTouchDragging
+          ? 'touch-none select-none border-indigo-500 bg-indigo-50/90 opacity-95 shadow-xl ring-2 ring-indigo-500/30 dark:border-indigo-400 dark:bg-slate-800'
+          : isDragOver || isDropTarget
+            ? 'border-2 border-dashed border-indigo-500 bg-indigo-50/70 opacity-60 transition dark:border-indigo-400 dark:bg-indigo-950/50'
+            : isFocused
+              ? 'border-indigo-300 bg-indigo-50/40 transition dark:border-indigo-500/50 dark:bg-indigo-950/30'
+              : 'border-slate-100 bg-slate-50/70 transition hover:border-indigo-200/80 hover:bg-indigo-50/30 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:border-indigo-500/40 dark:hover:bg-slate-800'
       }`}
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 items-start gap-2.5">
           <span
             aria-hidden="true"
-            onTouchStart={() => {
-              setIsTouchDragging(true);
-              onDragStart(todo.id);
+            onTouchStart={(e) => {
+              e.stopPropagation();
+              clearLongPress();
+              const touch = e.touches[0];
+              if (touch) startTouchDrag(touch.clientY);
             }}
-            onTouchEnd={handleTouchEnd}
-            onTouchCancel={() => setIsTouchDragging(false)}
-            className="mt-0.5 cursor-grab touch-none select-none px-1 py-0.5 text-sm text-slate-400 active:cursor-grabbing"
+            className="-ml-1 mt-0.5 cursor-grab touch-none select-none px-1.5 py-1 text-sm text-slate-400 active:cursor-grabbing"
           >
             ⋮⋮
           </span>
-          <label className="flex flex-1 cursor-pointer items-start gap-3">
+          <label
+            onClick={(e) => {
+              if (justDraggedRef.current) {
+                e.preventDefault();
+                justDraggedRef.current = false;
+              }
+            }}
+            className="flex flex-1 cursor-pointer items-start gap-3"
+          >
             <input
               type="checkbox"
               checked={todo.completed}

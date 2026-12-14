@@ -25,6 +25,7 @@ export function TasksPage() {
   const [priorityFilter, setPriorityFilter] = useState<TodoPriority | 'all'>('all');
   const [search, setSearch] = useState('');
   const [focusedTodoId, setFocusedTodoId] = useState<number | null>(null);
+  const [dragOverId, setDragOverId] = useState<number | null>(null);
 
   const draggedIdRef = useRef<number | null>(null);
   const addInputRef = useRef<HTMLInputElement | null>(null);
@@ -233,6 +234,7 @@ export function TasksPage() {
                 key={todo.id}
                 todo={todo}
                 isFocused={focusedTodoId === todo.id}
+                isDropTarget={dragOverId === todo.id}
                 onToggle={onToggle}
                 onEdit={onEdit}
                 onDelete={onDelete}
@@ -243,11 +245,13 @@ export function TasksPage() {
                 onDragStart={(id) => {
                   draggedIdRef.current = id;
                 }}
+                onDragTargetChange={setDragOverId}
                 onDropOn={(targetId) => {
                   if (draggedIdRef.current !== null) {
                     onReorder(draggedIdRef.current, targetId);
                     draggedIdRef.current = null;
                   }
+                  setDragOverId(null);
                 }}
                 t={t}
               />
