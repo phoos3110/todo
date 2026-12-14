@@ -49,6 +49,7 @@ export function TodoItemRow({
   const [draftDueDate, setDraftDueDate] = useState(todo.dueDate ?? '');
   const [draftTags, setDraftTags] = useState<string[]>(todo.tags);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [isTouchDragging, setIsTouchDragging] = useState(false);
 
   const priorityStyles: Record<
     TodoPriority,
@@ -180,8 +181,25 @@ export function TodoItemRow({
     );
   }
 
+  function handleTouchEnd(event: React.TouchEvent<HTMLSpanElement>) {
+    setIsTouchDragging(false);
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+
+    const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+    const targetRow = targetEl?.closest<HTMLElement>('[data-todo-id]');
+    const targetIdAttr = targetRow?.dataset.todoId;
+    if (!targetIdAttr) return;
+
+    const targetId = Number(targetIdAttr);
+    if (!Number.isNaN(targetId) && targetId !== todo.id) {
+      onDropOn(targetId);
+    }
+  }
+
   return (
     <li
+      data-todo-id={todo.id}
       draggable
       onDragStart={() => onDragStart(todo.id)}
       onDragOver={(e) => {
@@ -195,7 +213,7 @@ export function TodoItemRow({
         onDropOn(todo.id);
       }}
       className={`rounded-2xl border px-4 py-3 transition ${
-        isDragOver
+        isDragOver || isTouchDragging
           ? 'border-indigo-500 bg-indigo-50/70 dark:border-indigo-400 dark:bg-indigo-950/40'
           : isFocused
             ? 'border-indigo-300 bg-indigo-50/40 dark:border-indigo-500/50 dark:bg-indigo-950/30'
@@ -206,7 +224,13 @@ export function TodoItemRow({
         <div className="flex flex-1 items-start gap-2.5">
           <span
             aria-hidden="true"
-            className="mt-0.5 cursor-grab select-none text-xs text-slate-400 active:cursor-grabbing"
+            onTouchStart={() => {
+              setIsTouchDragging(true);
+              onDragStart(todo.id);
+            }}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={() => setIsTouchDragging(false)}
+            className="mt-0.5 cursor-grab touch-none select-none px-1 py-0.5 text-sm text-slate-400 active:cursor-grabbing"
           >
             ⋮⋮
           </span>
