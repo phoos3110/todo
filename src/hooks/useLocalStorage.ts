@@ -1,0 +1,23 @@
+import { useEffect, useState } from 'react';
+
+export function useLocalStorage<T>(key: string, initialValue: T) {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const saved = window.localStorage.getItem(key);
+      if (saved === null) return initialValue;
+      return JSON.parse(saved) as T;
+    } catch {
+      return initialValue;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Bỏ qua lỗi quota hoặc chế độ ẩn danh
+    }
+  }, [key, value]);
+
+  return [value, setValue] as const;
+}
