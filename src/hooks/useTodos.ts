@@ -12,47 +12,7 @@ function getOffsetDateIso(days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-const INITIAL_TODOS: TodoItem[] = [
-  {
-    id: 1,
-    title: 'Khởi tạo Vite + React + TypeScript + Tailwind CSS',
-    completed: true,
-    priority: 'medium',
-    dueDate: getTodayIso(),
-    tags: ['#Học'],
-    subtasks: [
-      { id: 101, title: 'Cấu hình Tailwind v4', completed: true },
-      { id: 102, title: 'Tạo bố cục Bento Grid', completed: true },
-    ],
-    createdAt: getTodayIso(),
-    completedAt: getTodayIso(),
-  },
-  {
-    id: 2,
-    title: 'Tách component con và thực hành Props trong TypeScript',
-    completed: false,
-    priority: 'high',
-    dueDate: getTodayIso(),
-    tags: ['#Học', '#Việc'],
-    subtasks: [
-      { id: 201, title: 'Viết TodoItemRow với inline edit', completed: true },
-      { id: 202, title: 'Thử kéo thả sắp xếp thứ tự', completed: false },
-    ],
-    createdAt: getTodayIso(),
-    completedAt: getTodayIso(),
-  },
-  {
-    id: 3,
-    title: 'Khám phá Pomodoro, Undo Toast và Xuất/Nhập JSON',
-    completed: false,
-    priority: 'low',
-    dueDate: getOffsetDateIso(2),
-    tags: ['#CáNhân'],
-    subtasks: [],
-    createdAt: getTodayIso(),
-    completedAt: getTodayIso(),
-  },
-];
+const INITIAL_TODOS: TodoItem[] = [];
 
 function isValidPriority(value: unknown): value is TodoPriority {
   return value === 'low' || value === 'medium' || value === 'high';

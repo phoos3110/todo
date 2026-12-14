@@ -9,7 +9,7 @@ describe('useTodos', () => {
 
   it('thêm công việc mới và cập nhật thống kê', () => {
     const { result } = renderHook(() => useTodos());
-    const initialTotal = result.current.stats.total;
+    expect(result.current.stats.total).toBe(0);
 
     act(() => {
       result.current.addTodo({
@@ -19,7 +19,7 @@ describe('useTodos', () => {
       });
     });
 
-    expect(result.current.stats.total).toBe(initialTotal + 1);
+    expect(result.current.stats.total).toBe(1);
     expect(result.current.todos[0].title).toBe('Viết test với Vitest');
     expect(result.current.todos[0].priority).toBe('high');
     expect(result.current.todos[0].tags).toEqual(['#Học']);
@@ -27,6 +27,15 @@ describe('useTodos', () => {
 
   it('xóa và hoàn tác (undo) khôi phục đúng vị trí', () => {
     const { result } = renderHook(() => useTodos());
+
+    act(() => {
+      result.current.addTodo({
+        title: 'Việc cần kiểm tra undo',
+        priority: 'medium',
+        tags: [],
+      });
+    });
+
     const firstItem = result.current.todos[0];
 
     act(() => {
@@ -46,14 +55,22 @@ describe('useTodos', () => {
 
   it('đánh dấu hoàn thành sẽ ghi nhận completedAt và cập nhật streak', () => {
     const { result } = renderHook(() => useTodos());
-    const activeItem = result.current.todos.find((t) => !t.completed);
-    expect(activeItem).toBeDefined();
 
     act(() => {
-      result.current.toggleTodo(activeItem!.id);
+      result.current.addTodo({
+        title: 'Hoàn thành hôm nay',
+        priority: 'high',
+        tags: [],
+      });
     });
 
-    const updated = result.current.todos.find((t) => t.id === activeItem!.id);
+    const activeItem = result.current.todos[0];
+
+    act(() => {
+      result.current.toggleTodo(activeItem.id);
+    });
+
+    const updated = result.current.todos.find((t) => t.id === activeItem.id);
     expect(updated?.completed).toBe(true);
     expect(updated?.completedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(result.current.stats.streak).toBeGreaterThanOrEqual(1);

@@ -22,9 +22,11 @@ test.describe('Todo Bento E2E', () => {
   });
 
   test('xóa công việc và bấm Hoàn tác để khôi phục', async ({ page }) => {
-    const targetTitle = 'Tách component con và thực hành Props trong TypeScript';
-    const itemRow = page.locator('li', { hasText: targetTitle });
+    const targetTitle = 'Công việc thử xóa và hoàn tác';
+    await page.getByPlaceholder('Nhập việc cần làm hôm nay...').fill(targetTitle);
+    await page.getByRole('button', { name: 'Thêm việc' }).click();
 
+    const itemRow = page.locator('li', { hasText: targetTitle });
     await expect(itemRow).toBeVisible();
     await itemRow.getByRole('button', { name: 'Xóa' }).click();
 
