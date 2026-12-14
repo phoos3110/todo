@@ -5,6 +5,7 @@ export function ParallaxBackground() {
   const bottomOrbRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (window.matchMedia('(pointer: coarse)').matches) return;
     let rafId: number | null = null;
 
     function updateParallax() {
@@ -38,11 +39,11 @@ export function ParallaxBackground() {
     >
       <div
         ref={topOrbRef}
-        className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-indigo-200/45 blur-3xl will-change-transform dark:bg-indigo-900/25"
+        className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-indigo-200/40 blur-2xl sm:h-96 sm:w-96 sm:blur-3xl sm:will-change-transform dark:bg-indigo-900/20"
       />
       <div
         ref={bottomOrbRef}
-        className="absolute top-1/2 -left-24 h-80 w-80 rounded-full bg-slate-200/70 blur-3xl will-change-transform dark:bg-slate-800/30"
+        className="absolute top-1/2 -left-24 h-64 w-64 rounded-full bg-slate-200/60 blur-2xl sm:h-80 sm:w-80 sm:blur-3xl sm:will-change-transform dark:bg-slate-800/25"
       />
     </div>
   );

@@ -63,7 +63,7 @@ export function Navbar() {
 
   return (
     <header
-      className={`sticky top-2 z-40 mx-auto mb-4 flex flex-col gap-2 rounded-2xl backdrop-blur-md transition-all duration-300 sm:top-3 sm:mb-6 sm:rounded-3xl md:flex-row md:items-center md:justify-between md:gap-3 ${
+      className={`sticky top-2 z-40 mx-auto mb-4 flex flex-col gap-2 rounded-2xl backdrop-blur-md transition-[padding,background-color,box-shadow] duration-200 sm:top-3 sm:mb-6 sm:rounded-3xl md:flex-row md:items-center md:justify-between md:gap-3 ${
         isScrolled
           ? 'max-w-4xl bg-white/95 px-3 py-2 shadow-lg shadow-slate-900/5 ring-1 ring-slate-200 sm:px-3.5 dark:bg-slate-900/95 dark:shadow-black/40 dark:ring-slate-700'
           : 'max-w-5xl bg-white/90 px-3 py-2.5 shadow-sm ring-1 ring-slate-200/90 sm:px-4 sm:py-3 dark:bg-slate-900/90 dark:ring-slate-800'
