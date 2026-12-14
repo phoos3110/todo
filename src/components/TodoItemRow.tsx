@@ -407,7 +407,7 @@ export function TodoItemRow({
           </label>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-1">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-slate-200/60 pt-2 sm:border-0 sm:pt-0 dark:border-slate-700/60">
           <button
             type="button"
             onClick={() => setShowSubtasks((prev) => !prev)}

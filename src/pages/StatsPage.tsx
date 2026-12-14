@@ -86,18 +86,18 @@ export function StatsPage() {
             ? 'Hoàn thành trong 7 ngày gần nhất'
             : 'Completed in the last 7 days'}
         </h2>
-        <div className="mt-6 grid grid-cols-7 items-end gap-3">
+        <div className="mt-6 grid grid-cols-7 items-end gap-1.5 sm:gap-3">
           {stats.last7Days.map((day) => {
             const heightPercent =
               day.count === 0 ? 8 : Math.round((day.count / maxDayCount) * 100);
             return (
-              <div key={day.date} className="flex flex-col items-center gap-2">
+              <div key={day.date} className="flex flex-col items-center gap-1.5 sm:gap-2">
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {day.count}
                 </span>
-                <div className="flex h-32 w-full items-end justify-center rounded-2xl bg-slate-100 p-1.5 dark:bg-slate-800">
+                <div className="flex h-28 w-full items-end justify-center rounded-xl bg-slate-100 p-1 sm:h-32 sm:rounded-2xl sm:p-1.5 dark:bg-slate-800">
                   <div
-                    className={`w-full rounded-xl transition-all duration-300 ${
+                    className={`w-full rounded-lg transition-all duration-300 sm:rounded-xl ${
                       day.count > 0
                         ? 'bg-indigo-600 dark:bg-indigo-500'
                         : 'bg-slate-300/70 dark:bg-slate-700'
@@ -105,7 +105,7 @@ export function StatsPage() {
                     style={{ height: `${heightPercent}%` }}
                   />
                 </div>
-                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                <span className="text-[10px] font-medium text-slate-600 sm:text-[11px] dark:text-slate-400">
                   {day.label}
                 </span>
               </div>

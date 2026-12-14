@@ -12,7 +12,7 @@ export function UndoToast({ title, onUndo, onDismiss, t }: UndoToastProps) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-2xl bg-slate-950 px-4 py-3 text-sm text-white shadow-xl ring-1 ring-slate-800 dark:bg-slate-800 dark:ring-slate-700"
+      className="fixed inset-x-3 bottom-4 z-50 flex items-center justify-between gap-3 rounded-2xl bg-slate-950 px-4 py-3 text-sm text-white shadow-xl ring-1 ring-slate-800 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:max-w-sm dark:bg-slate-800 dark:ring-slate-700"
     >
       <span className="truncate font-medium">{t.undo.deleted(title)}</span>
       <button
